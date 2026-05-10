@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Book;
 use App\Models\Bookshelf;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 
 class BookController extends Controller
 {
@@ -18,7 +19,7 @@ class BookController extends Controller
     }
 
     /**
-     * Show the form for creating a new resource.
+     * Show form create
      */
     public function create()
     {
@@ -27,42 +28,104 @@ class BookController extends Controller
     }
 
     /**
-     * Store a newly created resource in storage.
+     * Store new book
      */
     public function store(Request $request)
     {
-        //
+        $validated = $request->validate([
+            'title' => 'required|max:255',
+            'author' => 'required|max:255',
+            'year' => 'required|integer|digits:4|min:1900|max:' . date('Y'),
+            'publisher' => 'required|max:255',
+            'city' => 'required|max:255',
+            'cover' => 'required|image',
+            'bookshelf_id' => 'required'
+        ]);
+
+        if ($request->hasFile('cover')) {
+            $fileName = 'cover_' . time() . '.' . $request->file('cover')->extension();
+
+            $path = $request->file('cover')->storeAs(
+                'cover_buku',
+                $fileName,
+                'public'
+            );
+
+            $validated['cover'] = $fileName;
+        }
+
+        Book::create($validated);
+
+        return redirect()->route('book.index')
+            ->with('message', 'Data Berhasil Disimpan!');
     }
 
     /**
-     * Display the specified resource.
-     */
-    public function show(string $id)
-    {
-        //
-    }
-
-    /**
-     * Show the form for editing the specified resource.
+     * Show edit form
      */
     public function edit(string $id)
     {
-        //
+        $data['book'] = Book::findOrFail($id);
+        $data['bookshelves'] = Bookshelf::pluck('name', 'id');
+
+        return view('books.update', $data);
     }
 
     /**
-     * Update the specified resource in storage.
+     * Update book
      */
     public function update(Request $request, string $id)
     {
-        //
+        $validated = $request->validate([
+            'title' => 'required|max:255',
+            'author' => 'required|max:255',
+            'year' => 'required|integer|digits:4|min:1900|max:' . date('Y'),
+            'publisher' => 'required|max:255',
+            'city' => 'required|max:255',
+            'cover' => 'nullable|image',
+            'bookshelf_id' => 'required'
+        ]);
+
+        $book = Book::findOrFail($id);
+
+        if ($request->hasFile('cover')) {
+
+            // hapus file lama
+            if ($book->cover) {
+                Storage::disk('public')->delete('cover_buku/' . $book->cover);
+            }
+
+            $fileName = 'cover_' . time() . '.' . $request->file('cover')->extension();
+
+            $request->file('cover')->storeAs(
+                'cover_buku',
+                $fileName,
+                'public'
+            );
+
+            $validated['cover'] = $fileName;
+        }
+
+        $book->update($validated);
+
+        return redirect()->route('book.index')
+            ->with('message', 'Data Berhasil Diupdate!');
     }
 
     /**
-     * Remove the specified resource from storage.
+     * Delete book (FULL FIXED)
      */
     public function destroy(string $id)
     {
-        //
-    }
+        $book = Book::findOrFail($id);
+
+        if ($book->cover) {
+            Storage::disk('public')->delete('cover_buku/' . $book->cover);
+        }
+
+        $book->delete();
+
+        return redirect()->route('book.index')
+            ->with('message', 'Data Berhasil Dihapus!');
+        }
 }

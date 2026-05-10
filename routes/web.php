@@ -18,10 +18,18 @@ Route::middleware('auth')->group(function () {
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 });
 
+// Route::middleware('auth')->group(function () {
+//     Route::get('/book', [BookController::class, 'index'])->name('book.index');
+//     Route::get('/book/create', [BookController::class, 'create'])->name('book.create');
+// });
+
 Route::middleware('auth')->group(function () {
     Route::get('/book', [BookController::class, 'index'])->name('book.index');
     Route::get('/book/create', [BookController::class, 'create'])->name('book.create');
+    Route::post('/book/store', [BookController::class, 'store'])->name('book.store');
+    Route::get('/book/{id}/edit', [BookController::class, 'edit'])->name('book.edit');
+    Route::patch('/book/{id}', [BookController::class, 'update'])->name('book.update');
+    Route::delete('/book/{id}', [BookController::class, 'destroy'])->name('book.destroy');
 });
-
 
 require __DIR__.'/auth.php';
